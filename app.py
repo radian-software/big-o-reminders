@@ -3,12 +3,30 @@
 from datetime import datetime, timedelta
 import json
 import logging
+import os
 from pathlib import Path
 import uuid
 
 import flask
 
 logging.basicConfig(level=logging.INFO)
+
+
+def get_is_valid_hostname():
+
+    def is_valid_hostname(hostname):
+        return True
+
+    if hostnames_str := os.getenv("BIG_O_REMINDERS_HOSTNAMES"):
+        hostnames = set(hostnames_str.split(","))
+
+        def is_valid_hostname(hostname):
+            return hostname in hostnames
+
+    return is_valid_hostname
+
+
+is_valid_hostname = get_is_valid_hostname()
 
 
 class Reminder:
@@ -130,6 +148,8 @@ def post():
         return (str(e), 400)
     allowlist = None
     if hostname:
+        if not is_valid_hostname(hostname):
+            return ("Unsupported hostname", 422)
         allowlist = [hostname]
     app.reminders.post(reminder_text, hostname_allowlist=allowlist, timeout=timeout)
     app.reminders.dump()
